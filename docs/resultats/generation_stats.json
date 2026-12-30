@@ -1,0 +1,19 @@
+{
+  "rows": 5233724,
+  "bytes": 294859240,
+  "megabytes": 294.9,
+  "buildings": 40,
+  "meters": 300,
+  "start": "2026-01-01 00:00:00",
+  "end": "2026-07-01 00:00:00",
+  "injected": {
+    "duplicate": 20924,
+    "missing": 10162,
+    "negative": 2540,
+    "voltage": 2568,
+    "unknown": 1060,
+    "bad_time": 1095
+  },
+  "anomaly_episodes": 1829,
+  "seconds": 6.7
+}

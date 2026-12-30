@@ -1,0 +1,351 @@
+{
+  "avec_contexte": {
+    "validation_mai": [
+      {
+        "z": 3.0,
+        "ratio": 1.5,
+        "precision": 0.9331,
+        "recall": 0.9968,
+        "f1": 0.9639,
+        "tp": 6309,
+        "fp": 452,
+        "fn": 20,
+        "episodes": 336,
+        "episodes_found": 336
+      },
+      {
+        "z": 3.0,
+        "ratio": 1.7,
+        "precision": 0.9814,
+        "recall": 0.9943,
+        "f1": 0.9878,
+        "tp": 6293,
+        "fp": 119,
+        "fn": 36,
+        "episodes": 336,
+        "episodes_found": 336
+      },
+      {
+        "z": 3.0,
+        "ratio": 2.0,
+        "precision": 0.9989,
+        "recall": 0.9776,
+        "f1": 0.9881,
+        "tp": 6187,
+        "fp": 7,
+        "fn": 142,
+        "episodes": 336,
+        "episodes_found": 335
+      },
+      {
+        "z": 4.0,
+        "ratio": 1.5,
+        "precision": 0.9805,
+        "recall": 0.9926,
+        "f1": 0.9865,
+        "tp": 6282,
+        "fp": 125,
+        "fn": 47,
+        "episodes": 336,
+        "episodes_found": 336
+      },
+      {
+        "z": 4.0,
+        "ratio": 1.7,
+        "precision": 0.9951,
+        "recall": 0.9904,
+        "f1": 0.9927,
+        "tp": 6268,
+        "fp": 31,
+        "fn": 61,
+        "episodes": 336,
+        "episodes_found": 336
+      },
+      {
+        "z": 4.0,
+        "ratio": 2.0,
+        "precision": 0.9992,
+        "recall": 0.9754,
+        "f1": 0.9871,
+        "tp": 6173,
+        "fp": 5,
+        "fn": 156,
+        "episodes": 336,
+        "episodes_found": 335
+      },
+      {
+        "z": 5.0,
+        "ratio": 1.5,
+        "precision": 0.9935,
+        "recall": 0.987,
+        "f1": 0.9903,
+        "tp": 6247,
+        "fp": 41,
+        "fn": 82,
+        "episodes": 336,
+        "episodes_found": 336
+      },
+      {
+        "z": 5.0,
+        "ratio": 1.7,
+        "precision": 0.9987,
+        "recall": 0.9853,
+        "f1": 0.992,
+        "tp": 6236,
+        "fp": 8,
+        "fn": 93,
+        "episodes": 336,
+        "episodes_found": 336
+      },
+      {
+        "z": 5.0,
+        "ratio": 2.0,
+        "precision": 0.9993,
+        "recall": 0.9714,
+        "f1": 0.9852,
+        "tp": 6148,
+        "fp": 4,
+        "fn": 181,
+        "episodes": 336,
+        "episodes_found": 335
+      },
+      {
+        "z": 6.0,
+        "ratio": 1.5,
+        "precision": 0.9995,
+        "recall": 0.9761,
+        "f1": 0.9877,
+        "tp": 6178,
+        "fp": 3,
+        "fn": 151,
+        "episodes": 336,
+        "episodes_found": 335
+      },
+      {
+        "z": 6.0,
+        "ratio": 1.7,
+        "precision": 0.9997,
+        "recall": 0.9752,
+        "f1": 0.9873,
+        "tp": 6172,
+        "fp": 2,
+        "fn": 157,
+        "episodes": 336,
+        "episodes_found": 334
+      },
+      {
+        "z": 6.0,
+        "ratio": 2.0,
+        "precision": 1.0,
+        "recall": 0.9621,
+        "f1": 0.9807,
+        "tp": 6089,
+        "fp": 0,
+        "fn": 240,
+        "episodes": 336,
+        "episodes_found": 333
+      }
+    ],
+    "choisi": {
+      "z": 4.0,
+      "ratio": 1.7,
+      "precision": 0.9951,
+      "recall": 0.9904,
+      "f1": 0.9927,
+      "tp": 6268,
+      "fp": 31,
+      "fn": 61,
+      "episodes": 336,
+      "episodes_found": 336
+    },
+    "test_juin": {
+      "z": 4.0,
+      "ratio": 1.7,
+      "precision": 0.9936,
+      "recall": 0.986,
+      "f1": 0.9898,
+      "tp": 5561,
+      "fp": 36,
+      "fn": 79,
+      "episodes": 297,
+      "episodes_found": 297
+    }
+  },
+  "sans_contexte": {
+    "validation_mai": [
+      {
+        "z": 3.0,
+        "ratio": 1.5,
+        "precision": 0.1103,
+        "recall": 0.9968,
+        "f1": 0.1987,
+        "tp": 6309,
+        "fp": 50878,
+        "fn": 20,
+        "episodes": 336,
+        "episodes_found": 336
+      },
+      {
+        "z": 3.0,
+        "ratio": 1.7,
+        "precision": 0.1373,
+        "recall": 0.9942,
+        "f1": 0.2413,
+        "tp": 6292,
+        "fp": 39529,
+        "fn": 37,
+        "episodes": 336,
+        "episodes_found": 336
+      },
+      {
+        "z": 3.0,
+        "ratio": 2.0,
+        "precision": 0.2126,
+        "recall": 0.9804,
+        "f1": 0.3494,
+        "tp": 6205,
+        "fp": 22988,
+        "fn": 124,
+        "episodes": 336,
+        "episodes_found": 335
+      },
+      {
+        "z": 4.0,
+        "ratio": 1.5,
+        "precision": 0.1193,
+        "recall": 0.9921,
+        "f1": 0.2129,
+        "tp": 6279,
+        "fp": 46370,
+        "fn": 50,
+        "episodes": 336,
+        "episodes_found": 336
+      },
+      {
+        "z": 4.0,
+        "ratio": 1.7,
+        "precision": 0.1426,
+        "recall": 0.9899,
+        "f1": 0.2493,
+        "tp": 6265,
+        "fp": 37671,
+        "fn": 64,
+        "episodes": 336,
+        "episodes_found": 336
+      },
+      {
+        "z": 4.0,
+        "ratio": 2.0,
+        "precision": 0.2163,
+        "recall": 0.9774,
+        "f1": 0.3543,
+        "tp": 6186,
+        "fp": 22408,
+        "fn": 143,
+        "episodes": 336,
+        "episodes_found": 335
+      },
+      {
+        "z": 5.0,
+        "ratio": 1.5,
+        "precision": 0.1335,
+        "recall": 0.9851,
+        "f1": 0.2351,
+        "tp": 6235,
+        "fp": 40484,
+        "fn": 94,
+        "episodes": 336,
+        "episodes_found": 335
+      },
+      {
+        "z": 5.0,
+        "ratio": 1.7,
+        "precision": 0.1537,
+        "recall": 0.9834,
+        "f1": 0.2659,
+        "tp": 6224,
+        "fp": 34268,
+        "fn": 105,
+        "episodes": 336,
+        "episodes_found": 335
+      },
+      {
+        "z": 5.0,
+        "ratio": 2.0,
+        "precision": 0.2231,
+        "recall": 0.9717,
+        "f1": 0.3628,
+        "tp": 6150,
+        "fp": 21422,
+        "fn": 179,
+        "episodes": 336,
+        "episodes_found": 334
+      },
+      {
+        "z": 6.0,
+        "ratio": 1.5,
+        "precision": 0.1631,
+        "recall": 0.9749,
+        "f1": 0.2795,
+        "tp": 6170,
+        "fp": 31654,
+        "fn": 159,
+        "episodes": 336,
+        "episodes_found": 334
+      },
+      {
+        "z": 6.0,
+        "ratio": 1.7,
+        "precision": 0.1735,
+        "recall": 0.9736,
+        "f1": 0.2945,
+        "tp": 6162,
+        "fp": 29362,
+        "fn": 167,
+        "episodes": 336,
+        "episodes_found": 334
+      },
+      {
+        "z": 6.0,
+        "ratio": 2.0,
+        "precision": 0.2366,
+        "recall": 0.9626,
+        "f1": 0.3799,
+        "tp": 6092,
+        "fp": 19651,
+        "fn": 237,
+        "episodes": 336,
+        "episodes_found": 332
+      }
+    ],
+    "choisi": {
+      "z": 6.0,
+      "ratio": 2.0,
+      "precision": 0.2366,
+      "recall": 0.9626,
+      "f1": 0.3799,
+      "tp": 6092,
+      "fp": 19651,
+      "fn": 237,
+      "episodes": 336,
+      "episodes_found": 332
+    },
+    "test_juin": {
+      "z": 6.0,
+      "ratio": 2.0,
+      "precision": 0.2762,
+      "recall": 0.9592,
+      "f1": 0.4289,
+      "tp": 5410,
+      "fp": 14175,
+      "fn": 230,
+      "episodes": 297,
+      "episodes_found": 296
+    }
+  },
+  "rappel_par_type": {
+    "surconsommation": 0.95,
+    "coupure": 1.0,
+    "derive_nocturne": 0.9995
+  }
+}

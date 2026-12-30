@@ -1,0 +1,22 @@
+{
+  "train_rows": 146880,
+  "test_rows": 13440,
+  "test_from": "2026-06-17 00:00:00",
+  "model": {
+    "mae": 5.2542,
+    "rmse": 11.7582,
+    "wape": 0.077
+  },
+  "naive_week": {
+    "mae": 7.4043,
+    "rmse": 15.9757,
+    "wape": 0.1086
+  },
+  "naive_day": {
+    "mae": 9.5783,
+    "rmse": 22.4351,
+    "wape": 0.1404
+  },
+  "forecast_rows": 960,
+  "forecast_day": "2026-07-01"
+}

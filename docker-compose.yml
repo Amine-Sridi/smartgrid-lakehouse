@@ -1,0 +1,376 @@
+# SmartGrid Analytics : plateforme Lakehouse + Lambda temps réel
+#
+# Profils :
+#   (aucun)     coeur de la plateforme : HDFS, Hive Metastore, Spark, Kafka, Cassandra, PostgreSQL, tableau de bord
+#   stream      simulateur de compteurs + application Spark Structured Streaming
+#   yarn        ResourceManager + NodeManager pour le contrôle MapReduce
+#   sql         point d'accès HiveQL (Spark Thrift Server, port 10000)
+#   hive        HiveServer2 natif (port 10001)
+#   airflow     orchestration du batch (port 8088)
+#   monitoring  Prometheus (9090) + Grafana (3000)
+name: smartgrid
+
+x-hadoop: &hadoop
+  image: apache/hadoop:${HADOOP_VERSION}
+  user: root
+  entrypoint: []
+  environment:
+    HADOOP_HEAPSIZE_MAX: 384m
+    HADOOP_CONF_DIR: /opt/hadoop/etc/hadoop
+  restart: unless-stopped
+
+x-hadoop-conf: &hadoop-conf
+  - ./conf/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+  - ./conf/hadoop/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+  - ./conf/hadoop/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+  - ./conf/hadoop/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+  - ./conf/hadoop/capacity-scheduler.xml:/opt/hadoop/etc/hadoop/capacity-scheduler.xml:ro
+
+x-spark: &spark
+  build:
+    context: ./docker/spark
+    args:
+      SPARK_VERSION: ${SPARK_VERSION}
+  image: smartgrid/spark:${SPARK_VERSION}
+  user: root
+  entrypoint: []
+  volumes: &spark-volumes
+    - ./conf/spark/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+    - ./conf/spark/log4j2.properties:/opt/spark/conf/log4j2.properties:ro
+    - ./conf/spark/metrics.properties:/opt/spark/conf/metrics.properties:ro
+    - ./conf/hadoop/core-site.xml:/opt/spark/conf/core-site.xml:ro
+    - ./conf/hadoop/hdfs-site.xml:/opt/spark/conf/hdfs-site.xml:ro
+    - ./jobs:/opt/jobs:ro
+    - ./simulator:/opt/simulator:ro
+    - ./mapreduce:/opt/mapreduce:ro
+    - ./tests:/opt/tests:ro
+    - ./data:/data
+  environment: &spark-env
+    SPARK_NO_DAEMONIZE: "true"
+    SPARK_DAEMON_MEMORY: 256m
+    LC_ALL: C.UTF-8
+    PG_URL: jdbc:postgresql://postgres:5432/smartgrid_ref
+    PG_USER: ${POSTGRES_USER}
+    PG_PASSWORD: ${POSTGRES_PASSWORD}
+    KAFKA_BOOTSTRAP: kafka:9092
+    CASSANDRA_HOST: cassandra
+
+x-python: &python
+  build:
+    context: ./docker/python
+  image: smartgrid/python:1.0
+
+services:
+  # ---------------------------------------------------------------- stockage
+  namenode:
+    <<: *hadoop
+    hostname: namenode
+    command:
+      - bash
+      - -c
+      - "[ -d /hadoop/nn/current ] || hdfs namenode -format -nonInteractive -clusterid smartgrid; exec hdfs namenode"
+    ports: ["9870:9870"]
+    volumes:
+      - ./conf/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./conf/hadoop/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - ./conf/hadoop/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+      - ./conf/hadoop/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+      - ./mapreduce:/opt/mapreduce:ro
+      - ./scripts:/opt/scripts:ro
+      - ./data:/data:ro
+      - namenode:/hadoop/nn
+    healthcheck:
+      test: ["CMD", "bash", "-c", "curl -s 'http://localhost:9870/jmx?qry=Hadoop:service=NameNode,name=FSNamesystemState' | grep -q Operational"]
+      interval: 15s
+      timeout: 12s
+      retries: 20
+      start_period: 20s
+
+  datanode:
+    <<: *hadoop
+    hostname: datanode
+    command: ["hdfs", "datanode"]
+    depends_on: [namenode]
+    ports: ["9864:9864"]
+    volumes:
+      - ./conf/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./conf/hadoop/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - datanode:/hadoop/dn
+
+  postgres:
+    image: postgres:${POSTGRES_VERSION}
+    hostname: postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: smartgrid_ref
+    ports: ["5433:5432"]
+    volumes:
+      - ./conf/postgres:/docker-entrypoint-initdb.d:ro
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d smartgrid_ref"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  metastore:
+    build:
+      context: ./docker/hive
+      args:
+        HIVE_VERSION: ${HIVE_VERSION}
+    image: smartgrid/hive:${HIVE_VERSION}
+    hostname: metastore
+    entrypoint: ["bash", "/opt/start-hive.sh", "metastore"]
+    environment:
+      HADOOP_HEAPSIZE: 512
+    depends_on:
+      postgres: { condition: service_healthy }
+      namenode: { condition: service_healthy }
+      datanode: { condition: service_started }
+    ports: ["9083:9083"]
+    volumes: &hive-volumes
+      - ./conf/hive/hive-site.xml:/opt/hive/conf/hive-site.xml:ro
+      - ./conf/hadoop/core-site.xml:/opt/hive/conf/core-site.xml:ro
+      - ./conf/hadoop/hdfs-site.xml:/opt/hive/conf/hdfs-site.xml:ro
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/9083"]
+      interval: 10s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+  # -------------------------------------------------------------- traitement
+  spark-master:
+    <<: *spark
+    hostname: spark-master
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master", "--host", "spark-master", "--port", "7077", "--webui-port", "8080"]
+    ports: ["8080:8080", "4041:4041"]
+    restart: unless-stopped
+
+  spark-worker:
+    <<: *spark
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "--cores", "4", "--memory", "3g", "--webui-port", "8081", "spark://spark-master:7077"]
+    depends_on: [spark-master]
+    restart: unless-stopped
+
+  # --------------------------------------------------------------- messagerie
+  kafka:
+    image: apache/kafka:${KAFKA_VERSION}
+    hostname: kafka
+    user: root
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,PLAINTEXT_HOST://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    ports: ["29092:29092"]
+    volumes: ["kafka:/var/lib/kafka/data"]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/9092"]
+      interval: 15s
+      timeout: 12s
+      retries: 20
+    restart: unless-stopped
+
+  # ------------------------------------------------------------------ service
+  cassandra:
+    image: cassandra:${CASSANDRA_VERSION}
+    hostname: cassandra
+    environment:
+      CASSANDRA_CLUSTER_NAME: smartgrid
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 120M
+    ports: ["9042:9042"]
+    volumes:
+      - cassandra:/var/lib/cassandra
+      - ./conf/cassandra:/conf:ro
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/9042"]
+      interval: 15s
+      timeout: 12s
+      retries: 30
+      start_period: 40s
+    restart: unless-stopped
+
+  dashboard:
+    <<: *python
+    working_dir: /app/dashboard
+    command: ["streamlit", "run", "app.py", "--server.port=8501", "--server.address=0.0.0.0", "--browser.gatherUsageStats=false"]
+    environment:
+      CASSANDRA_HOST: cassandra
+    ports: ["8501:8501"]
+    volumes: ["./dashboard:/app/dashboard:ro"]
+    depends_on:
+      cassandra: { condition: service_healthy }
+    restart: unless-stopped
+
+  # ---------------------------------------------- outils ponctuels (run --rm)
+  tools:
+    <<: *python
+    profiles: [tools]
+    environment: &tools-env
+      PG_DSN: host=postgres dbname=smartgrid_ref user=${POSTGRES_USER} password=${POSTGRES_PASSWORD}
+      KAFKA_BOOTSTRAP: kafka:9092
+      CASSANDRA_HOST: cassandra
+      GRID_METERS: ${GRID_METERS}
+      GRID_START: ${GRID_START}
+      GRID_END: ${GRID_END}
+      GRID_SEED: ${GRID_SEED}
+      TICK_SECONDS: ${TICK_SECONDS}
+      PYTHONUNBUFFERED: "1"
+    volumes: &tools-volumes
+      - ./simulator:/app/simulator:ro
+      - ./jobs:/app/jobs:ro
+      - ./tests:/app/tests:ro
+      - ./mapreduce:/app/mapreduce:ro
+      - ./conf:/app/conf:ro
+      - ./data:/data
+
+  # ------------------------------------------------------ couche temps réel
+  meters-simulator:
+    <<: *python
+    profiles: [stream]
+    command: ["python", "/app/simulator/stream_meters.py"]
+    environment: *tools-env
+    volumes: *tools-volumes
+    depends_on:
+      kafka: { condition: service_healthy }
+
+  spark-stream:
+    <<: *spark
+    profiles: [stream]
+    hostname: spark-stream
+    command: ["bash", "/opt/start-stream.sh"]
+    ports: ["4040:4040", "9108:9108"]
+    depends_on:
+      kafka: { condition: service_healthy }
+      cassandra: { condition: service_healthy }
+      metastore: { condition: service_healthy }
+      spark-worker: { condition: service_started }
+    restart: unless-stopped
+
+  # ------------------------------------------------------- YARN / MapReduce
+  resourcemanager:
+    <<: *hadoop
+    profiles: [yarn]
+    hostname: resourcemanager
+    command: ["yarn", "resourcemanager"]
+    ports: ["8089:8088"]
+    volumes: *hadoop-conf
+
+  nodemanager:
+    <<: *hadoop
+    profiles: [yarn]
+    hostname: nodemanager
+    command: ["yarn", "nodemanager"]
+    depends_on: [resourcemanager]
+    volumes: *hadoop-conf
+
+  # ----------------------------------------------------------- accès HiveQL
+  spark-sql:
+    <<: *spark
+    profiles: [sql]
+    hostname: spark-sql
+    environment:
+      <<: *spark-env
+      SPARK_DAEMON_MEMORY: 1g   # le serveur Thrift prend sa mémoire ici, pas dans spark.driver.memory
+    command:
+      - /opt/spark/bin/spark-submit
+      - --class
+      - org.apache.spark.sql.hive.thriftserver.HiveThriftServer2
+      - --master
+      - local[2]
+      - --conf
+      - spark.sql.defaultCatalog=lake
+      - spark-internal
+      - --hiveconf
+      - hive.server2.thrift.port=10000
+      - --hiveconf
+      - hive.server2.thrift.bind.host=0.0.0.0
+    ports: ["10000:10000"]
+    depends_on:
+      metastore: { condition: service_healthy }
+
+  hiveserver2:
+    image: smartgrid/hive:${HIVE_VERSION}
+    profiles: [hive]
+    hostname: hiveserver2
+    entrypoint: ["bash", "/opt/start-hive.sh", "hiveserver2"]
+    environment:
+      HADOOP_HEAPSIZE: 1024
+    ports: ["10001:10000", "10002:10002"]
+    volumes: *hive-volumes
+    depends_on:
+      metastore: { condition: service_healthy }
+
+  # ----------------------------------------------------------- orchestration
+  airflow:
+    build:
+      context: ./docker/airflow
+      args:
+        SPARK_VERSION: ${SPARK_VERSION}
+    image: smartgrid/airflow:${SPARK_VERSION}
+    profiles: [airflow]
+    user: root
+    hostname: airflow
+    entrypoint: []
+    command: ["bash", "/opt/start-airflow.sh"]
+    environment:
+      <<: *spark-env
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/airflow
+      AIRFLOW__WEBSERVER__WEB_SERVER_PORT: "8088"
+      AIRFLOW__WEBSERVER__WORKERS: "1"
+    ports: ["8088:8088"]
+    volumes:
+      - ./conf/spark/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - ./conf/spark/log4j2.properties:/opt/spark/conf/log4j2.properties:ro
+      - ./conf/hadoop/core-site.xml:/opt/spark/conf/core-site.xml:ro
+      - ./conf/hadoop/hdfs-site.xml:/opt/spark/conf/hdfs-site.xml:ro
+      - ./jobs:/opt/jobs:ro
+      - ./data:/data
+      - ./airflow/dags:/opt/airflow/dags:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+      metastore: { condition: service_healthy }
+
+  # ------------------------------------------------------------- supervision
+  prometheus:
+    image: prom/prometheus:${PROMETHEUS_VERSION}
+    profiles: [monitoring]
+    ports: ["9090:9090"]
+    volumes: ["./conf/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+
+  grafana:
+    image: grafana/grafana:${GRAFANA_VERSION}
+    profiles: [monitoring]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    ports: ["3000:3000"]
+    volumes:
+      - ./conf/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./conf/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on: [prometheus]
+
+volumes:
+  namenode:
+  datanode:
+  postgres:
+  kafka:
+  cassandra:

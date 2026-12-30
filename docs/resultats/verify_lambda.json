@@ -1,0 +1,25 @@
+{
+  "bronze_stream": {
+    "messages": 429665,
+    "doublons": 0,
+    "trous": 0,
+    "premier_offset": 0
+  },
+  "vitesse_vs_batch": {
+    "jours": 14,
+    "jusqu_au": "2026-07-14",
+    "couples_tranche_batiment": 53760,
+    "differents": 0,
+    "kwh_vitesse": 948089.67,
+    "kwh_batch": 948089.67,
+    "ecart_pct": 0.0,
+    "mesures_vitesse": 402147,
+    "mesures_batch": 402147
+  },
+  "alertes_en_direct": {
+    "precision": 0.9992,
+    "rappel": 0.9881,
+    "episodes": 398,
+    "episodes_detectes": 398
+  }
+}

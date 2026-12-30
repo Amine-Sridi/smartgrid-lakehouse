@@ -1,0 +1,12 @@
+{"step": "bronze_reference", "seconds": 9.1, "at": "2026-12-27T23:45:44", "ok": true, "buildings": 40, "meters": 300}
+{"step": "bronze_readings", "seconds": 26.4, "at": "2026-12-27T23:46:10", "ok": true, "files": 6, "rows": 5233724, "bronze_total": 5233724}
+{"step": "silver_reference", "seconds": 10.3, "at": "2026-12-27T23:46:24", "ok": true}
+{"step": "silver_readings", "seconds": 83.6, "at": "2026-12-27T23:47:49", "ok": true, "rows_read": 5233724, "rejected": {"horodatage_illisible": 1099, "consommation_manquante": 10200, "compteur_inconnu": 1067, "tension_hors_plage": 2565, "consommation_aberrante": 2536}, "inserted": 5195397, "duplicates": 20860, "silver_total": 5195397}
+{"step": "gold_hourly", "seconds": 19.6, "at": "2026-12-27T23:48:16", "ok": true, "rows": 173760}
+{"step": "gold_daily_monthly", "seconds": 3.8, "at": "2026-12-27T23:48:20", "ok": true, "daily": 7240, "monthly": 240}
+{"step": "gold_baseline", "seconds": 9.7, "at": "2026-12-27T23:48:30", "ok": true, "rows": 21600}
+{"step": "gold_anomalies", "seconds": 53.8, "at": "2026-12-27T23:49:24", "ok": true, "rows": 28703}
+{"step": "quality_checks", "seconds": 23.8, "at": "2026-12-27T23:49:55", "ok": true, "unicite_silver_doublons": 0.0, "validite_silver_valeurs_invalides": 0.0, "integrite_compteurs_orphelins": 0.0, "reconciliation_silver_gold_ecart_max_kwh": 2.8421709430404007e-13, "completude_gold_ratio": 0.9966614871086557, "taux_rejet_bronze": 0.003337394176689485, "volume_bronze_lignes": 5233724.0}
+{"step": "forecast", "seconds": 120.9, "at": "2026-12-27T23:52:12", "ok": true, "train_rows": 146880, "test_rows": 13440, "test_from": "2026-06-17 00:00:00", "model": {"mae": 5.2542, "rmse": 11.7582, "wape": 0.077}, "naive_week": {"mae": 7.4043, "rmse": 15.9757, "wape": 0.1086}, "naive_day": {"mae": 9.5783, "rmse": 22.4351, "wape": 0.1404}, "forecast_rows": 960, "forecast_day": "2026-07-01"}
+{"step": "publish_views", "seconds": 15.7, "at": "2026-12-27T23:52:32", "ok": true, "buildings": 40, "daily": 7240, "monthly": 240, "profile": 2880, "forecast": 960, "batch_horizon": "2026-06-30"}
+{"step": "maintenance", "seconds": 23.5, "at": "2026-12-27T23:53:00", "ok": true, "bronze.readings": {"files_before": 1, "files_after": 1}, "silver.readings": {"files_before": 8, "files_after": 8}}

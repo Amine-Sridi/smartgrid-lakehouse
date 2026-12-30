@@ -1,0 +1,19 @@
+# Configuration locale (modèle : .env.example)
+.env
+
+# Créé à l'exécution
+data/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Éditeurs, outils et système
+.vscode/
+.idea/
+.github/modernize/
+.DS_Store
+Thumbs.db
+~$*
